@@ -1,0 +1,71 @@
+name: barcode-gen
+
+on:
+  push:
+    paths:
+      - "barcode-gen/**"
+      - ".github/workflows/barcode-gen.yml"
+  pull_request:
+    paths:
+      - "barcode-gen/**"
+      - ".github/workflows/barcode-gen.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: barcode-gen-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    working-directory: barcode-gen
+
+jobs:
+  build:
+    name: Sestavení (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            bin: kodgen.exe
+            artifact: barcode-gen-windows
+          - name: Linux
+            os: ubuntu-latest
+            bin: kodgen
+            artifact: barcode-gen-linux
+          - name: macOS
+            os: macos-latest
+            bin: kodgen
+            artifact: barcode-gen-macos
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Systémové knihovny (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev libgtk-3-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: barcode-gen
+
+      - name: Testy
+        run: cargo test --release --locked
+
+      - name: Sestavení
+        run: cargo build --release --locked
+
+      - name: Nahrání binárky
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: barcode-gen/target/release/${{ matrix.bin }}
+          if-no-files-found: error
