@@ -7,6 +7,7 @@ Sbírka drobných programů. Každý program má vlastní složku, a pokud je t�
 | Program | Popis | Jazyk | Větev | Stav |
 |---|---|---|---|---|
 | [barcode-gen](../../tree/barcode-gen/barcode-gen) | Generátor QR kódu a PDF417 z textu nebo souboru, export do PNG, JPEG, BMP a SVG | Rust (egui) | `barcode-gen` | ve větvi, zatím nesloučeno do `main` |
+| [matrix](../../tree/matrix/matrix) | Efekt Matrixu – padající kód v okně, nastavitelná barva, rychlost a hustota | Rust (egui) | `matrix` | ve větvi, zatím nesloučeno do `main` |
 
 ## Postup
 
