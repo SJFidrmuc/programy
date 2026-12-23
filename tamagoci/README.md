@@ -1,6 +1,6 @@
 # Tamagoči
 
-Virtuální mazlíček pro počítač podle pravidel prvního Tamagoči z roku 1996. Grafika, postavy i zvuková a vizuální stránka jsou vlastní, takže hra nevyužívá žádná data ani obrázky z originálu. Aplikace je napsaná v Rustu (egui / eframe), běží ve Windows, Linuxu i macOS a nepotřebuje žádné další soubory.
+Virtuální mazlíček pro počítač podle pravidel prvního Tamagoči z roku 1996. Grafika, postavy i zvuky jsou vlastní, takže hra nevyužívá žádná data ani obrázky z originálu. Aplikace je napsaná v Rustu (egui / eframe), běží ve Windows, Linuxu i macOS a nepotřebuje žádné další soubory.
 
 Postavičky jsou kreslené vektorově (vyhlazené tvary, stínování, animace), takže vypadají ostře v libovolné velikosti okna.
 
@@ -26,6 +26,12 @@ Hotové binárky pro Windows, Linux a macOS vznikají v GitHub Actions (artefakt
 | Pokárat | `7` | odpověď na zbytečné pípání, zvyšuje disciplínu o 25 % |
 
 Kliknutím na mazlíčka ho pohladíš. Bublina nad hlavou ukazuje, co chce (jídlo, útěchu, pokárání, léky).
+
+## Zvuky
+
+Všechny zvuky se generují přímo v programu (čtvercové a trojúhelníkové vlny, šum, jako pípání originálu), takže nejsou potřeba žádné zvukové soubory. Hraje se při jídle, svačině, léčení, uklízení, zhasnutí a rozsvícení, pohlazení, výsledcích minihry, vylíhnutí, vývoji do nové podoby, nemoci, uzdravení, hromádce, usínání, probuzení a smrti. Když mazlíček volá (nebo pípá bez důvodu), ozve se pípání každých pár sekund, dokud ho nevyřídíš. Při zrychlení nad 10× se hrají jen nejdůležitější zvuky (vylíhnutí, vývoj, smrt) a pípání je vypnuté.
+
+V panelu Nastavení jde zvuk vypnout a nastavit hlasitost, volba se ukládá. Když počítač nemá zvukový výstup, hra běží dál beze zvuku. Na Linuxu je pro sestavení potřeba `libasound2-dev`.
 
 ## Pravidla
 
@@ -63,6 +69,7 @@ Délky života dospělých postav se liší (Slimák 7 let, Hvězdoň 24 let, St
 - `src/game.rs` – herní logika (jeden krok = jedna herní minuta), bez závislosti na grafice, s testy
 - `src/art.rs` – vektorové kreslení postav
 - `src/scene.rs` – pokoj, počasí, bubliny, hromádky, částice
+- `src/sound.rs` – syntezátor zvukových efektů a přehrávání (`rodio`)
 - `src/main.rs` – okno, ovládání, ukládání
 
 Testy: `cargo test` (průběh celého života, vývoj, nemoci, ukládání, kreslení všech postav).

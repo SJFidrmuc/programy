@@ -136,6 +136,21 @@ pub fn pick_adult(teen: Kind, care: u32, disc: u32) -> Kind {
     }
 }
 
+/// Události pro zvuky a efekty; nejsou součástí uložené hry.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Ev {
+    Hatched,
+    Evolved,
+    Call,
+    DiscCall,
+    Sick,
+    Cured,
+    Died,
+    Poop,
+    Sleep,
+    Wake,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct LogEntry {
     pub clock: u32,
@@ -201,6 +216,8 @@ pub struct Pet {
     pub log: Vec<LogEntry>,
     pub album: Vec<Kind>,
     rng: u64,
+    #[serde(skip)]
+    pub events: Vec<Ev>,
 }
 
 fn base_weight(s: Stage) -> u32 {
@@ -259,6 +276,7 @@ impl Pet {
             log: Vec::new(),
             album,
             rng: seed | 1,
+            events: Vec::new(),
         }
     }
 
@@ -298,6 +316,12 @@ impl Pet {
         self.next() >> 40 & 1 == 1
     }
 
+    fn ev(&mut self, e: Ev) {
+        if self.events.len() < 64 {
+            self.events.push(e);
+        }
+    }
+
     fn log(&mut self, text: impl Into<String>) {
         let e = LogEntry { clock: self.clock(), day: self.day(), text: text.into() };
         self.log.insert(0, e);
@@ -329,6 +353,7 @@ impl Pet {
         self.doses = 1 + (self.next() % 2) as u8;
         self.sick_count += 1;
         self.log(format!("Onemocněl: {why}."));
+        self.ev(Ev::Sick);
         if self.sick_count >= 3 {
             self.die("nemoc");
         }
@@ -339,6 +364,7 @@ impl Pet {
             return;
         }
         self.dead = true;
+        self.ev(Ev::Died);
         self.cause = cause.to_string();
         self.call = false;
         self.disc_call = false;
@@ -354,6 +380,7 @@ impl Pet {
         if self.poops < 4 {
             self.poops += 1;
             self.log("Udělal hromádku.");
+            self.ev(Ev::Poop);
         }
     }
 
@@ -380,6 +407,7 @@ impl Pet {
         }
         let k = self.kind;
         self.unlock(k);
+        self.ev(Ev::Evolved);
         if prev != Stage::Baby && self.chance(4) {
             self.make_sick("vývoj ho vyčerpal");
         }
@@ -401,6 +429,7 @@ impl Pet {
                 self.life = 0;
                 self.weight = 5;
                 self.log("Vejce se vylíhlo!");
+                self.ev(Ev::Hatched);
                 self.unlock(Kind::Baby);
             }
             return;
@@ -425,6 +454,7 @@ impl Pet {
             self.kind = Kind::Starestina;
             self.log("Zestárl v moudrou Stařešinu.");
             self.unlock(Kind::Starestina);
+            self.ev(Ev::Evolved);
         }
 
         let c = self.clock();
@@ -436,11 +466,13 @@ impl Pet {
             self.call = false;
             self.disc_call = false;
             self.log("Jde spát. Zhasni světlo.");
+            self.ev(Ev::Sleep);
         }
         if !night && self.sleeping {
             self.sleeping = false;
             self.light = true;
             self.log("Probudil se.");
+            self.ev(Ev::Wake);
         }
 
         if self.sleeping {
@@ -504,6 +536,7 @@ impl Pet {
                 self.call_t = 0;
                 self.call_mist = false;
                 self.log(if self.hunger == 0 { "Má hlad!" } else { "Je smutný!" });
+                self.ev(Ev::Call);
             } else {
                 self.call_t += 1;
                 if self.call_t >= 15 && !self.call_mist {
@@ -527,6 +560,7 @@ impl Pet {
             self.disc_call = true;
             self.disc_t = 0;
             self.log("Pípá bez důvodu. Pokárej ho.");
+            self.ev(Ev::DiscCall);
         }
 
         if self.hunger == 0 && self.happy == 0 {
@@ -617,6 +651,7 @@ impl Pet {
             self.sick = false;
             self.sick_t = 0;
             self.log("Vyléčen.");
+            self.ev(Ev::Cured);
             fb("Je zdravý!", Reaction::Good)
         } else {
             fb("Potřebuje ještě jednu dávku.", Reaction::Good)

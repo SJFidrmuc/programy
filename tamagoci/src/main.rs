@@ -3,13 +3,15 @@
 mod art;
 mod game;
 mod scene;
+mod sound;
 
 use art::Pose;
 use chrono::Timelike;
 use eframe::egui::{self, Color32, Key, Pos2, RichText, Vec2, vec2};
-use game::{Feedback, Kind, Pet, Reaction, Stage, fmt_clock};
+use game::{Ev, Feedback, Kind, Pet, Reaction, Stage, fmt_clock};
 use scene::{Icon, PKind, Particle};
 use serde::{Deserialize, Serialize};
+use sound::{Sfx, Sound};
 use std::f32::consts::PI;
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -19,15 +21,18 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
 struct Cfg {
     speed: f32,
     paused: bool,
     catch_up: bool,
+    sound: bool,
+    volume: f32,
 }
 
 impl Default for Cfg {
     fn default() -> Self {
-        Cfg { speed: 1.0, paused: false, catch_up: true }
+        Cfg { speed: 1.0, paused: false, catch_up: true, sound: true, volume: 0.5 }
     }
 }
 
@@ -123,6 +128,8 @@ struct App {
     msg: (String, f64),
     game: Option<MiniGame>,
     confirm_reset: bool,
+    sound: Sound,
+    call_t: f32,
 }
 
 impl App {
@@ -160,6 +167,7 @@ impl App {
                 }
             }
         }
+        pet.events.clear(); // po dohnání času offline nic nehraje
         let (kind, dead) = (pet.kind, pet.dead);
         #[allow(unused_mut)]
         let mut app = App {
@@ -185,6 +193,8 @@ impl App {
             msg: ("Vejce se vylíhne za 5 herních minut.".into(), 0.0),
             game: None,
             confirm_reset: false,
+            sound: Sound::new(),
+            call_t: 0.0,
         };
         #[cfg(debug_assertions)]
         if std::env::var("TAMAGOCI_GAME").is_ok() {
@@ -224,6 +234,55 @@ impl App {
         }
     }
 
+    fn sfx(&self, s: Sfx) {
+        if self.cfg.sound {
+            self.sound.play(s, self.cfg.volume);
+        }
+    }
+
+    /// Zvuky podle událostí z herní logiky; při velkém zrychlení jen ty důležité.
+    fn play_events(&mut self, dt: f32) {
+        let evs = std::mem::take(&mut self.pet.events);
+        let fast = self.cfg.speed > 10.0;
+        let mut important = None;
+        for e in evs {
+            let s = match e {
+                Ev::Hatched => Sfx::Hatch,
+                Ev::Evolved => Sfx::Evolve,
+                Ev::Died => Sfx::Death,
+                _ if fast => continue,
+                Ev::Call | Ev::DiscCall => {
+                    self.call_t = 0.0;
+                    continue;
+                }
+                Ev::Sick => Sfx::Sick,
+                Ev::Cured => Sfx::Cured,
+                Ev::Poop => Sfx::Poop,
+                Ev::Sleep => Sfx::Sleep,
+                Ev::Wake => Sfx::Wake,
+            };
+            // z dávky se přehraje jen jeden zvuk, ať se nehromadí
+            important = Some(important.map_or(s, |old: Sfx| if matches!(old, Sfx::Death | Sfx::Evolve | Sfx::Hatch) { old } else { s }));
+        }
+        if let Some(s) = important {
+            self.sfx(s);
+        }
+        // opakované volání, dokud mazlíček chce pozornost
+        if !fast && !self.cfg.paused && !self.pet.dead && !self.pet.sleeping && self.pet.attention() {
+            self.call_t -= dt;
+            if self.call_t <= 0.0 {
+                self.call_t = 5.0;
+                self.sfx(if self.pet.disc_call { Sfx::DiscCall } else { Sfx::Call });
+            }
+        } else {
+            self.call_t = 0.0;
+        }
+    }
+
+    fn sound_if(&self, ok: bool) {
+        self.sfx(if ok { Sfx::Right } else { Sfx::Wrong });
+    }
+
     fn set_msg(&mut self, text: impl Into<String>, now: f64) {
         self.msg = (text.into(), now);
     }
@@ -247,6 +306,7 @@ impl App {
             Action::Scold => self.pet.scold(),
             Action::Game => match self.pet.can_play() {
                 Ok(()) => {
+                    self.sfx(Sfx::Click);
                     self.game = Some(MiniGame { round: 0, wins: 0, msg: "Kam se mazlíček otočí?".into(), done: false, dir: 0, last_ok: false });
                     return;
                 }
@@ -254,6 +314,16 @@ impl App {
             },
         };
         self.set_msg(fb.msg, now);
+        let s = match (a, fb.reaction) {
+            (Action::Meal, Reaction::Good) => Sfx::Munch,
+            (Action::Snack, Reaction::Good) => Sfx::Snack,
+            (Action::Medicine, Reaction::Good) => Sfx::Medicine,
+            (Action::Clean, Reaction::Good) => Sfx::Clean,
+            (Action::Light, _) => if self.pet.light { Sfx::LightOn } else { Sfx::LightOff },
+            (_, Reaction::Refuse) => Sfx::Refuse,
+            _ => Sfx::Click,
+        };
+        self.sfx(s);
         match (a, fb.reaction) {
             (Action::Meal | Action::Snack, Reaction::Good) => self.start_anim(AnimKind::Eat, 1.4, now),
             (Action::Medicine, Reaction::Good) => self.start_anim(AnimKind::Med, 1.3, now),
@@ -285,6 +355,7 @@ impl App {
                 self.acc = 0.0;
             }
         }
+        self.play_events(dt);
         // změna podoby nebo smrt = efekt
         if self.pet.kind != self.last_kind || self.pet.dead != self.last_dead {
             let (x, y) = (self.x, -art::height(self.pet.kind) * 0.5);
@@ -505,6 +576,7 @@ impl App {
                             let (x, y) = (self.x, self.head_y());
                             self.spawn(PKind::Heart, x, y, 3, 5.0, 6.0, 1.8, 1.0);
                             self.start_anim(AnimKind::Happy, 0.9, now);
+                            self.sfx(Sfx::Squeak);
                             self.set_msg("Mazlíček se raduje z pohlazení.", now);
                         }
                     }
@@ -621,6 +693,13 @@ impl App {
                     }
                 });
         });
+        ui.horizontal(|ui| {
+            ui.checkbox(&mut self.cfg.sound, "Zvuk");
+            ui.add_enabled(self.cfg.sound, egui::Slider::new(&mut self.cfg.volume, 0.0..=1.0).show_value(false));
+            if !self.sound.available {
+                ui.label(RichText::new("(žádný zvukový výstup)").weak());
+            }
+        });
         ui.checkbox(&mut self.cfg.paused, "Pauza");
         ui.checkbox(&mut self.cfg.catch_up, "Hra běží i při zavřeném okně (nejvýš 24 h)");
         ui.horizontal(|ui| {
@@ -727,6 +806,7 @@ impl App {
                             if g.last_ok {
                                 g.wins += 1;
                             }
+                            self.sound_if(g.last_ok);
                             g.msg = format!("Otočil se {} – {}", if real > 0 { "doprava" } else { "doleva" }, if g.last_ok { "správně!" } else { "chyba." });
                             if g.round >= 5 {
                                 g.done = true;
@@ -741,6 +821,7 @@ impl App {
         if g.done && (close || !open) {
             let fb = self.pet.finish_game(g.wins);
             self.set_msg(fb.msg, now);
+            self.sfx(if fb.reaction == Reaction::Good { Sfx::Win } else { Sfx::Lose });
             if fb.reaction == Reaction::Good {
                 self.start_anim(AnimKind::Happy, 1.6, now);
                 let (x, y) = (self.x, self.head_y());
