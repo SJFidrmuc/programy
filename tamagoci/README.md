@@ -39,7 +39,7 @@ Každé nové vejce je náhodné: s šestinovou pravděpodobností klasické, ji
 | Houbičky | Výhonek, Hříbek, Bedla | Muchomůrka / Pýchavka / Plíseň |
 | Dráčci | Dráčátko, Ještěrka, Dráček | Drak / Wyvern / Bahňák |
 
-Dospělý je „výborný“ do 2 chyb v péči a nejvýš 1 chyby v disciplíně, „průměrný“ do 5 chyb v péči a 3 v disciplíně, jinak „zanedbaný“. Album má 43 postaviček a je rozdělené po rodech.
+Dospělý je „výborný“ do 2 chyb v péči a nejvýš 1 chyby v disciplíně, „průměrný“ do 5 chyb v péči a 3 v disciplíně, jinak „zanedbaný“. Každý rod má navíc skrytou podobu: výborný dospělý, který se bez jediné chyby v péči i disciplíně dožije 10 let, se promění v Fénixe, Zlatou rybku, Mistra Stroje, Kouzelnou houbu nebo Zlatého draka. Album má 48 postaviček a je rozdělené po rodech.
 
 V levém horním rohu pokoje jsou hodiny hry s číslem dne a při zrychlení nebo pauze i značkou rychlosti (např. ×60).
 

@@ -35,6 +35,8 @@ pub enum Form {
     Good,
     Mid,
     Bad,
+    /// skrytá podoba: bezchybná péče až do 10 let
+    Hidden,
 }
 
 impl Line {
@@ -52,7 +54,7 @@ impl Line {
 }
 
 impl Form {
-    pub const ALBUM: [Form; 6] = [Form::Baby, Form::Child, Form::Teen, Form::Good, Form::Mid, Form::Bad];
+    pub const ALBUM: [Form; 7] = [Form::Baby, Form::Child, Form::Teen, Form::Good, Form::Mid, Form::Bad, Form::Hidden];
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
@@ -150,6 +152,7 @@ impl Kind {
     /// Délka života dospělého ve dnech (let) od vylíhnutí.
     pub fn lifespan(self) -> u32 {
         match self {
+            Kind::X(_, Form::Hidden) => 30,
             Kind::X(_, Form::Good) => 22,
             Kind::X(_, Form::Mid) => 14,
             Kind::X(_, Form::Bad) => 9,
@@ -176,6 +179,7 @@ impl Kind {
             Kind::X(_, Form::Good) => "Dospělý v 6 letech: do 2 chyb v péči a nejvýš 1 chyba v disciplíně.",
             Kind::X(_, Form::Mid) => "Dospělý v 6 letech: do 5 chyb v péči a do 3 chyb v disciplíně.",
             Kind::X(_, Form::Bad) => "Dospělý v 6 letech: při zanedbané péči nebo disciplíně.",
+            Kind::X(_, Form::Hidden) => "Skrytá: výborná podoba bez jediné chyby, která se dožije 10 let.",
             Kind::Egg => "",
             Kind::Baby => "Vylíhne se z vejce.",
             Kind::Child => "Mládě po 65 minutách.",
@@ -202,30 +206,35 @@ fn x_name(l: Line, f: Form) -> &'static str {
         (Line::Ptacek, Form::Teen) => "Skřivánek",
         (Line::Ptacek, Form::Good) => "Papoušek",
         (Line::Ptacek, Form::Mid) => "Vrabec",
+        (Line::Ptacek, Form::Hidden) => "Fénix",
         (Line::Ptacek, Form::Bad) => "Havran",
         (Line::Rybka, Form::Baby) => "Plůdek",
         (Line::Rybka, Form::Child) => "Rybička",
         (Line::Rybka, Form::Teen) => "Pstruh",
         (Line::Rybka, Form::Good) => "Duhovka",
         (Line::Rybka, Form::Mid) => "Kapr",
+        (Line::Rybka, Form::Hidden) => "Zlatá rybka",
         (Line::Rybka, Form::Bad) => "Piraňa",
         (Line::Robot, Form::Baby) => "Čip",
         (Line::Robot, Form::Child) => "Šroubek",
         (Line::Robot, Form::Teen) => "Bolt",
         (Line::Robot, Form::Good) => "Android",
         (Line::Robot, Form::Mid) => "Robotník",
+        (Line::Robot, Form::Hidden) => "Mistr Stroj",
         (Line::Robot, Form::Bad) => "Šrot",
         (Line::Houba, Form::Baby) => "Výhonek",
         (Line::Houba, Form::Child) => "Hříbek",
         (Line::Houba, Form::Teen) => "Bedla",
         (Line::Houba, Form::Good) => "Muchomůrka",
         (Line::Houba, Form::Mid) => "Pýchavka",
+        (Line::Houba, Form::Hidden) => "Kouzelná houba",
         (Line::Houba, Form::Bad) => "Plíseň",
         (Line::Drak, Form::Baby) => "Dráčátko",
         (Line::Drak, Form::Child) => "Ještěrka",
         (Line::Drak, Form::Teen) => "Dráček",
         (Line::Drak, Form::Good) => "Drak",
         (Line::Drak, Form::Mid) => "Wyvern",
+        (Line::Drak, Form::Hidden) => "Zlatý drak",
         (Line::Drak, Form::Bad) => "Bahňák",
     }
 }
@@ -603,6 +612,15 @@ impl Pet {
             self.unlock(Kind::Starestina);
             self.ev(Ev::Evolved);
         }
+        if let Kind::X(l, Form::Good) = self.kind {
+            if self.stage == Stage::Adult && self.age() >= 10 && self.care == 0 && self.disc_m == 0 {
+                self.kind = Kind::X(l, Form::Hidden);
+                self.log(format!("Zázrak: z mazlíčka je {}!", self.kind.name()));
+                let k = self.kind;
+                self.unlock(k);
+                self.ev(Ev::Evolved);
+            }
+        }
 
         let c = self.clock();
         let night = c >= SLEEP_FROM || c < SLEEP_TO;
@@ -947,7 +965,7 @@ mod tests {
             assert!(p.dead);
             assert_eq!(stages, vec![Stage::Egg, Stage::Baby, Stage::Child, Stage::Teen, Stage::Adult]);
             assert_eq!(p.kind.line(), Some(line));
-            assert!(matches!(p.kind, Kind::X(_, Form::Good | Form::Mid)), "{:?}", p.kind);
+            assert!(matches!(p.kind, Kind::X(_, Form::Good | Form::Mid | Form::Hidden)), "{:?}", p.kind);
             assert!(p.album.contains(&Kind::X(line, Form::Baby)));
             assert!(p.album.iter().all(|k| k.line() == Some(line)));
         }
@@ -965,7 +983,7 @@ mod tests {
     #[test]
     fn full_album_is_unique() {
         let a = Kind::full_album();
-        assert_eq!(a.len(), 13 + 5 * 6);
+        assert_eq!(a.len(), 13 + 5 * 7);
         let set: std::collections::HashSet<_> = a.iter().collect();
         assert_eq!(set.len(), a.len());
     }
@@ -1054,6 +1072,26 @@ mod tests {
             }
         }
         assert!(got, "bezchybný pečovatel měl získat skrytou podobu, skončil jako {:?}", p.kind);
+    }
+
+    #[test]
+    fn hidden_forms_of_new_lines() {
+        for (i, line) in Line::ALL.into_iter().enumerate() {
+            let mut p = Pet::with_line(1, 8 * 60, 11 + i as u64, vec![], Some(line));
+            let mut got = false;
+            for _ in 0..(16 * 1440) {
+                p.step();
+                carer(&mut p);
+                if p.kind == Kind::X(line, Form::Hidden) {
+                    got = true;
+                    break;
+                }
+                if p.dead {
+                    break;
+                }
+            }
+            assert!(got, "{line:?}: skrytá podoba nevznikla, skončil jako {:?} (chyby {}/{})", p.kind, p.care, p.disc_m);
+        }
     }
 
     #[test]

@@ -22,6 +22,7 @@ fn scale(f: Form) -> f32 {
         Form::Child => 0.72,
         Form::Teen => 0.88,
         Form::Good => 1.05,
+        Form::Hidden => 1.1,
         Form::Mid => 0.98,
         Form::Bad => 0.92,
     }
@@ -36,6 +37,7 @@ fn look(l: Line, f: Form) -> Look {
         (Line::Ptacek, Form::Teen) => (rgb(206, 160, 108), rgb(244, 226, 196), rgb(240, 150, 60), rgb(170, 124, 80), rgb(150, 100, 60)),
         (Line::Ptacek, Form::Good) => (rgb(90, 200, 120), rgb(200, 240, 170), rgb(255, 196, 60), rgb(60, 130, 230), rgb(240, 70, 70)),
         (Line::Ptacek, Form::Mid) => (rgb(176, 136, 96), rgb(236, 220, 196), rgb(240, 160, 70), rgb(130, 96, 66), rgb(110, 78, 52)),
+        (Line::Ptacek, Form::Hidden) => (rgb(255, 140, 40), rgb(255, 224, 130), rgb(255, 200, 60), rgb(255, 90, 40), rgb(255, 230, 90)),
         (Line::Ptacek, _) => (rgb(70, 74, 100), rgb(110, 116, 150), rgb(120, 120, 130), rgb(48, 50, 72), rgb(40, 42, 62)),
         // rybka: tělo, bříško, ploutve, doplňková, skvrny
         (Line::Rybka, Form::Baby) => (rgb(255, 196, 214), rgb(255, 236, 244), rgb(255, 160, 190), rgb(255, 214, 226), rgb(255, 255, 255)),
@@ -43,6 +45,7 @@ fn look(l: Line, f: Form) -> Look {
         (Line::Rybka, Form::Teen) => (rgb(110, 190, 190), rgb(214, 242, 232), rgb(70, 140, 170), rgb(150, 210, 210), rgb(60, 110, 140)),
         (Line::Rybka, Form::Good) => (rgb(255, 150, 70), rgb(255, 246, 232), rgb(255, 90, 140), rgb(90, 190, 255), rgb(255, 255, 255)),
         (Line::Rybka, Form::Mid) => (rgb(196, 170, 70), rgb(240, 226, 160), rgb(160, 130, 50), rgb(210, 190, 100), rgb(140, 110, 40)),
+        (Line::Rybka, Form::Hidden) => (rgb(255, 200, 50), rgb(255, 244, 190), rgb(255, 170, 40), rgb(255, 225, 120), rgb(255, 255, 255)),
         (Line::Rybka, _) => (rgb(84, 100, 120), rgb(230, 90, 80), rgb(60, 72, 92), rgb(110, 128, 150), rgb(255, 255, 255)),
         // robot: tělo, panely, akcent, obrazovka, LED
         (Line::Robot, Form::Baby) => (rgb(120, 200, 140), rgb(190, 236, 200), rgb(60, 140, 90), rgb(30, 50, 44), rgb(150, 255, 190)),
@@ -50,6 +53,7 @@ fn look(l: Line, f: Form) -> Look {
         (Line::Robot, Form::Teen) => (rgb(130, 160, 200), rgb(200, 220, 240), rgb(70, 100, 150), rgb(30, 38, 56), rgb(120, 220, 255)),
         (Line::Robot, Form::Good) => (rgb(226, 234, 244), rgb(255, 255, 255), rgb(90, 170, 230), rgb(24, 34, 54), rgb(100, 240, 255)),
         (Line::Robot, Form::Mid) => (rgb(250, 200, 60), rgb(255, 232, 150), rgb(230, 130, 30), rgb(40, 36, 30), rgb(255, 230, 90)),
+        (Line::Robot, Form::Hidden) => (rgb(240, 208, 110), rgb(255, 244, 200), rgb(255, 150, 50), rgb(24, 30, 52), rgb(255, 240, 120)),
         (Line::Robot, _) => (rgb(150, 130, 116), rgb(190, 170, 150), rgb(110, 70, 50), rgb(36, 32, 30), rgb(255, 110, 70)),
         // houbička: stopka, světlá část, třeň/prstenec, klobouk, skvrny
         (Line::Houba, Form::Baby) => (rgb(250, 238, 214), rgb(255, 250, 236), rgb(120, 190, 90), rgb(230, 190, 150), rgb(255, 255, 255)),
@@ -57,6 +61,7 @@ fn look(l: Line, f: Form) -> Look {
         (Line::Houba, Form::Teen) => (rgb(240, 228, 206), rgb(255, 248, 232), rgb(126, 96, 70), rgb(150, 112, 84), rgb(104, 76, 56)),
         (Line::Houba, Form::Good) => (rgb(250, 244, 226), rgb(255, 252, 240), rgb(220, 150, 150), rgb(226, 52, 60), rgb(255, 255, 255)),
         (Line::Houba, Form::Mid) => (rgb(226, 204, 160), rgb(246, 232, 196), rgb(168, 132, 90), rgb(214, 188, 140), rgb(170, 140, 100)),
+        (Line::Houba, Form::Hidden) => (rgb(240, 230, 255), rgb(255, 255, 255), rgb(190, 140, 255), rgb(110, 84, 214), rgb(255, 240, 150)),
         (Line::Houba, _) => (rgb(120, 170, 110), rgb(176, 214, 150), rgb(70, 120, 80), rgb(94, 150, 100), rgb(200, 230, 140)),
         // dráček: tělo, bříško, trny/rohy, blány, oči
         (Line::Drak, Form::Baby) => (rgb(255, 170, 110), rgb(255, 226, 180), rgb(240, 120, 70), rgb(255, 150, 120), rgb(255, 220, 100)),
@@ -64,6 +69,7 @@ fn look(l: Line, f: Form) -> Look {
         (Line::Drak, Form::Teen) => (rgb(86, 190, 150), rgb(214, 244, 200), rgb(50, 130, 110), rgb(120, 210, 170), rgb(255, 230, 100)),
         (Line::Drak, Form::Good) => (rgb(232, 76, 70), rgb(255, 214, 120), rgb(255, 200, 60), rgb(250, 130, 90), rgb(255, 236, 90)),
         (Line::Drak, Form::Mid) => (rgb(70, 150, 214), rgb(200, 232, 250), rgb(40, 100, 170), rgb(110, 180, 230), rgb(255, 236, 90)),
+        (Line::Drak, Form::Hidden) => (rgb(255, 210, 80), rgb(255, 245, 200), rgb(255, 120, 60), rgb(255, 170, 80), rgb(120, 230, 255)),
         (Line::Drak, _) => (rgb(124, 118, 70), rgb(190, 180, 120), rgb(84, 76, 44), rgb(150, 140, 84), rgb(230, 230, 90)),
     };
     Look { s, a, b, c, d, e }
@@ -791,6 +797,15 @@ pub fn draw_x(p: &Painter, l: Line, f: Form, origin: Pos2, u: f32, pose: &Pose, 
     }
     let cx = Ctx { p, o: origin, u: u * s, f: if pose.flip { -1.0 } else { 1.0 }, tint, tilt: pose.tilt };
     let jump = pose.jump / s + (pose.t * 2.2).sin() * 0.12;
+    let hidden = f == Form::Hidden;
+    let f = if hidden { Form::Good } else { f };
+    if hidden {
+        // záře za postavou
+        let (_, h) = dims(l, Form::Hidden);
+        for (r, a) in [(1.0f32, 16u8), (0.8, 24), (0.6, 34)] {
+            p.circle_filled(Pos2::new(origin.x, origin.y - h * 0.5 * u), h * 0.62 * r * u, alpha(k.e, a));
+        }
+    }
     match (l, f) {
         (_, Form::Egg) => draw_egg(&cx, l, pose, pose.jump),
         (Line::Ptacek, _) => bird(&cx, f, &k, pose, jump),
@@ -798,5 +813,15 @@ pub fn draw_x(p: &Painter, l: Line, f: Form, origin: Pos2, u: f32, pose: &Pose, 
         (Line::Robot, _) => robot(&cx, f, &k, pose, jump),
         (Line::Houba, _) => shroom(&cx, f, &k, pose, jump),
         (Line::Drak, _) => dragon(&cx, f, &k, pose, jump),
+    }
+    if hidden {
+        let (hw, h) = dims(l, Form::Hidden);
+        let c2 = Ctx { p, o: origin, u, f: cx.f, tint, tilt: pose.tilt };
+        for i in 0..5 {
+            let a = pose.t * 1.0 + i as f32 * TAU / 5.0;
+            let (ox, oy) = (a.cos() * (hw + 3.0), -h * 0.5 + a.sin() * h * 0.42);
+            let tw = ((pose.t * 3.0 + i as f32 * 1.7).sin() * 0.5 + 0.5) * 0.9 + 0.3;
+            star(&c2, ox, oy, 1.9 * tw, 0.6 * tw, k.e);
+        }
     }
 }
