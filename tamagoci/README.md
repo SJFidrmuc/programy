@@ -27,6 +27,22 @@ Hotové binárky pro Windows, Linux a macOS vznikají v GitHub Actions (artefakt
 
 Kliknutím na mazlíčka ho pohladíš. Bublina nad hlavou ukazuje, co chce (jídlo, útěchu, pokárání, léky).
 
+## Rody a náhodné vejce
+
+Každé nové vejce je náhodné: s šestinovou pravděpodobností klasické, jinak z jednoho z pěti nových rodů s úplně jinou stavbou těla. Každý rod má vejce, mládě, dítě, náctiletého a tři dospělé podoby podle péče (výborná, průměrná, zanedbaná).
+
+| Rod | Vývoj | Dospělí (výborná / průměrná / zanedbaná) |
+|---|---|---|
+| Ptáčci | Pírko, Kuřátko, Skřivánek | Papoušek / Vrabec / Havran |
+| Rybky | Plůdek, Rybička, Pstruh | Duhovka / Kapr / Piraňa |
+| Roboti | Čip, Šroubek, Bolt | Android / Robotník / Šrot |
+| Houbičky | Výhonek, Hříbek, Bedla | Muchomůrka / Pýchavka / Plíseň |
+| Dráčci | Dráčátko, Ještěrka, Dráček | Drak / Wyvern / Bahňák |
+
+Dospělý je „výborný“ do 2 chyb v péči a nejvýš 1 chyby v disciplíně, „průměrný“ do 5 chyb v péči a 3 v disciplíně, jinak „zanedbaný“. Album má 43 postaviček a je rozdělené po rodech.
+
+V levém horním rohu pokoje jsou hodiny hry s číslem dne a při zrychlení nebo pauze i značkou rychlosti (např. ×60).
+
 ## Zvuky
 
 Všechny zvuky se generují přímo v programu (čtvercové a trojúhelníkové vlny, šum, jako pípání originálu), takže nejsou potřeba žádné zvukové soubory. Hraje se při jídle, svačině, léčení, uklízení, zhasnutí a rozsvícení, pohlazení, výsledcích minihry, vylíhnutí, vývoji do nové podoby, nemoci, uzdravení, hromádce, usínání, probuzení a smrti. Když mazlíček volá (nebo pípá bez důvodu), ozve se pípání každých pár sekund, dokud ho nevyřídíš. Při zrychlení nad 10× se hrají jen nejdůležitější zvuky (vylíhnutí, vývoj, smrt) a pípání je vypnuté.

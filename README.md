@@ -7,7 +7,7 @@ Sbírka drobných programů. Každý program má vlastní složku, a pokud je t�
 | Program | Popis | Jazyk | Větev | Stav |
 |---|---|---|---|---|
 | [barcode-gen](../../tree/barcode-gen/barcode-gen) | Generátor QR kódu a PDF417 z textu nebo souboru, export do PNG, JPEG, BMP a SVG | Rust (egui) | `barcode-gen` | ve větvi, zatím nesloučeno do `main` |
-| [tamagoci](../../tree/tamagoci/tamagoci) | Virtuální mazlíček podle pravidel prvního Tamagoči, vektorová grafika, 13 postaviček a album | Rust (egui) | `tamagoci` | ve větvi, zatím nesloučeno do `main` |
+| [tamagoci](../../tree/tamagoci/tamagoci) | Virtuální mazlíček podle pravidel prvního Tamagoči, vektorová grafika, 43 postaviček v 6 rodech a album | Rust (egui) | `tamagoci` | ve větvi, zatím nesloučeno do `main` |
 
 ## Postup
 

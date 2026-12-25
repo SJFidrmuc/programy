@@ -152,11 +152,16 @@ impl App {
             }
         }
         #[allow(unused_mut)]
-        let mut pet = pet.unwrap_or_else(|| Pet::new(1, local_minutes(), seed, vec![]));
+        let mut pet = pet.unwrap_or_else(|| Pet::random_egg(1, local_minutes(), seed, vec![]));
         // jen pro vývoj: TAMAGOCI_PREVIEW=Moudrik zobrazí danou postavu
         #[cfg(debug_assertions)]
         if let Ok(name) = std::env::var("TAMAGOCI_PREVIEW") {
-            if let Some(k) = Kind::ALBUM.into_iter().chain([Kind::Egg]).find(|k| format!("{k:?}") == name) {
+            let dbg = |k: &Kind| match k {
+                Kind::X(l, f) => format!("{l:?}.{f:?}"),
+                k => format!("{k:?}"),
+            };
+            let all = Kind::full_album().into_iter().chain([Kind::Egg]).chain(game::Line::ALL.map(|l| Kind::X(l, game::Form::Egg)));
+            if let Some(k) = all.into_iter().find(|k| dbg(k) == name) {
                 pet.kind = k;
                 pet.stage = k.stage();
                 pet.hunger = 4;
@@ -545,6 +550,24 @@ impl App {
         let lamp_lit = !(asleep && !self.pet.light);
         scene::draw_room(&painter, rect, &room, clock, lamp_lit, t);
 
+        // digitální hodiny hry (důležité hlavně při zrychleném čase)
+        {
+            let txt = fmt_clock(clock);
+            let sub = format!("den {}", self.pet.day());
+            let speed = if self.cfg.paused { "pauza".to_string() } else if self.cfg.speed != 1.0 { format!("×{}", self.cfg.speed) } else { String::new() };
+            let font = egui::FontId::monospace(30.0);
+            let r = egui::Rect::from_min_size(rect.left_top() + vec2(12.0, 12.0), vec2(118.0, if speed.is_empty() { 62.0 } else { 80.0 }));
+            painter.rect_filled(r, 10.0, Color32::from_rgba_unmultiplied(36, 40, 56, 205));
+            painter.rect_stroke(r, 10.0, egui::Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 60)), egui::StrokeKind::Inside);
+            let night = self.pet.sleeping;
+            let col = if self.cfg.paused { Color32::from_rgb(255, 190, 90) } else if night { Color32::from_rgb(150, 170, 255) } else { Color32::from_rgb(130, 240, 170) };
+            painter.text(r.center_top() + vec2(0.0, 8.0), egui::Align2::CENTER_TOP, txt, font, col);
+            painter.text(r.center_top() + vec2(0.0, 42.0), egui::Align2::CENTER_TOP, sub, egui::FontId::proportional(14.0), Color32::from_gray(205));
+            if !speed.is_empty() {
+                painter.text(r.center_top() + vec2(0.0, 60.0), egui::Align2::CENTER_TOP, speed, egui::FontId::proportional(14.0), Color32::from_rgb(255, 214, 120));
+            }
+        }
+
         // hromádky
         if !self.pet.dead {
             for i in 0..self.pet.poops {
@@ -663,24 +686,37 @@ impl App {
         ui.label(RichText::new("Album postaviček").strong());
         let current = pet.kind;
         let unlocked = pet.album.clone();
-        ui.horizontal_wrapped(|ui| {
-            for k in Kind::ALBUM {
-                let (resp, painter) = ui.allocate_painter(vec2(64.0, 70.0), egui::Sense::hover());
-                let r = resp.rect;
-                let known = unlocked.contains(&k);
-                painter.rect_filled(r, 8.0, if k == current && !self.pet.dead { Color32::from_rgb(255, 238, 190) } else { ui.visuals().faint_bg_color });
-                painter.rect_stroke(r, 8.0, egui::Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color), egui::StrokeKind::Inside);
-                if known {
-                    let u = ((r.height() - 16.0) / art::height(k)).min((r.width() - 8.0) / (2.0 * art::half_width(k)));
-                    art::draw_pet(&painter, k, Pos2::new(r.center().x, r.bottom() - 6.0), u, &Pose::default(), None);
-                    resp.on_hover_text(format!("{}\n{}", k.name(), k.hint()));
-                } else {
-                    painter.text(r.center(), egui::Align2::CENTER_CENTER, "?", egui::FontId::proportional(28.0), Color32::from_gray(150));
-                    resp.on_hover_text("Zatím neodemčeno.");
-                }
-            }
-        });
-        ui.label(RichText::new(format!("Odemčeno {}/{}", unlocked.len(), Kind::ALBUM.len())).weak());
+        let mut groups: Vec<(&str, Vec<Kind>)> = vec![("Klasika", Kind::ALBUM.to_vec())];
+        for l in game::Line::ALL {
+            groups.push((l.title(), game::Form::ALBUM.iter().map(|&f| Kind::X(l, f)).collect()));
+        }
+        for (title, kinds) in groups {
+            let got = kinds.iter().filter(|k| unlocked.contains(k)).count();
+            let here = kinds.iter().any(|k| *k == current) || current.line().map(|l| l.title()) == Some(title) || (title == "Klasika" && current.line().is_none());
+            egui::CollapsingHeader::new(format!("{title} {got}/{}", kinds.len()))
+                .id_salt(title)
+                .default_open(here || got > 0)
+                .show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        for k in kinds {
+                            let (resp, painter) = ui.allocate_painter(vec2(64.0, 70.0), egui::Sense::hover());
+                            let r = resp.rect;
+                            let known = unlocked.contains(&k);
+                            painter.rect_filled(r, 8.0, if k == current && !self.pet.dead { Color32::from_rgb(255, 238, 190) } else { ui.visuals().faint_bg_color });
+                            painter.rect_stroke(r, 8.0, egui::Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color), egui::StrokeKind::Inside);
+                            if known {
+                                let u = ((r.height() - 16.0) / art::height(k)).min((r.width() - 8.0) / (2.0 * art::half_width(k)));
+                                art::draw_pet(&painter, k, Pos2::new(r.center().x, r.bottom() - 6.0), u, &Pose::default(), None);
+                                resp.on_hover_text(format!("{}\n{}", k.name(), k.hint()));
+                            } else {
+                                painter.text(r.center(), egui::Align2::CENTER_CENTER, "?", egui::FontId::proportional(28.0), Color32::from_gray(150));
+                                resp.on_hover_text(k.hint());
+                            }
+                        }
+                    });
+                });
+        }
+        ui.label(RichText::new(format!("Odemčeno {}/{}", unlocked.len(), Kind::full_album().len())).weak());
         ui.separator();
         ui.label(RichText::new("Nastavení").strong());
         ui.horizontal(|ui| {
@@ -707,7 +743,7 @@ impl App {
                 let g = self.pet.generation + 1;
                 let album = self.pet.album.clone();
                 let seed = self.rng ^ unix_now();
-                self.pet = Pet::new(g, local_minutes(), seed, album);
+                self.pet = Pet::random_egg(g, local_minutes(), seed, album);
                 self.reset_view(now);
                 self.set_msg(format!("Nové vejce, generace {g}."), now);
             }
@@ -860,7 +896,7 @@ impl eframe::App for App {
                 ui.horizontal(|ui| {
                     if ui.button("Smazat").clicked() {
                         let seed = self.rng ^ unix_now();
-                        self.pet = Pet::new(1, local_minutes(), seed, vec![]);
+                        self.pet = Pet::random_egg(1, local_minutes(), seed, vec![]);
                         self.reset_view(now);
                         self.set_msg("Začínáš od nuly.", now);
                         self.confirm_reset = false;

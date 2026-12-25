@@ -4,6 +4,8 @@
 //! Souřadnice postavy jsou v „jednotkách“: počátek je střed podlahy pod postavou,
 //! osa y míří dolů (jako v egui), tedy tělo má záporné y. `u` je počet pixelů na jednotku.
 
+mod lines;
+
 use crate::game::Kind;
 use eframe::egui::{Color32, Painter, Pos2, Shape, Stroke, vec2};
 use std::f32::consts::{PI, TAU};
@@ -139,6 +141,7 @@ fn spec(kind: Kind) -> Spec {
         teeth: false,
     };
     match kind {
+        Kind::X(..) => unreachable!("nové rody kreslí art::lines"),
         Kind::Egg => Spec { arms: false, feet: false, ..base(9.0, 11.5, rgb(252, 244, 222), None, rgb(240, 150, 170)) },
         Kind::Baby => Spec { cheeks: true, arms: false, feet: false, extra: Extra::Tuft, ..base(6.6, 5.8, rgb(255, 176, 200), None, rgb(240, 130, 165)) },
         Kind::Child => Spec { cheeks: true, extra: Extra::Tuft, ..base(9.0, 8.2, rgb(255, 214, 96), Some(rgb(255, 240, 176)), rgb(240, 172, 64)) },
@@ -158,6 +161,9 @@ fn spec(kind: Kind) -> Spec {
 
 /// Výška postavy v jednotkách (pro umístění bublin a částic).
 pub fn height(kind: Kind) -> f32 {
+    if let Kind::X(l, f) = kind {
+        return lines::dims(l, f).1;
+    }
     let s = spec(kind);
     let extra = match s.ant {
         Ant::Bulb => 11.0,
@@ -173,6 +179,9 @@ pub fn height(kind: Kind) -> f32 {
 }
 
 pub fn half_width(kind: Kind) -> f32 {
+    if let Kind::X(l, f) = kind {
+        return lines::dims(l, f).0;
+    }
     spec(kind).rx + if spec(kind).extra == Extra::Tail { 9.0 } else { 3.0 }
 }
 
@@ -288,6 +297,10 @@ impl Ctx<'_> {
 
 /// Nakreslí postavu. `origin` = střed podlahy pod postavou, `u` = pixelů na jednotku.
 pub fn draw_pet(p: &Painter, kind: Kind, origin: Pos2, u: f32, pose: &Pose, tint: Option<Color32>) {
+    if let Kind::X(l, f) = kind {
+        lines::draw_x(p, l, f, origin, u, pose, tint);
+        return;
+    }
     let s = spec(kind);
     let cx = Ctx { p, o: origin, u, f: if pose.flip { -1.0 } else { 1.0 }, tint, tilt: pose.tilt };
     let breathe = (pose.t * 2.2).sin() * 0.025;
@@ -679,13 +692,14 @@ pub fn draw_ghost(p: &Painter, origin: Pos2, u: f32, t: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::{Form, Line};
     use eframe::egui::{Context, LayerId};
 
     #[test]
     fn every_kind_draws_in_many_poses() {
         let ctx = Context::default();
         let p = ctx.layer_painter(LayerId::background());
-        for k in [Kind::Egg].into_iter().chain(Kind::ALBUM) {
+        for k in [Kind::Egg].into_iter().chain(Kind::full_album()).chain(Line::ALL.map(|l| Kind::X(l, Form::Egg))) {
             for (i, flip) in [false, true].into_iter().enumerate() {
                 let pose = Pose { jump: 3.0, squash: 0.1, open: 1.0, blink: 0.3, arms_up: 1.0, flip, walk: 1.0 + i as f32, tongue: true, tilt: 0.1, sick: i == 1, crack: 1.0, t: 1.3, ..Default::default() };
                 draw_pet(&p, k, Pos2::new(200.0, 300.0), 8.0, &pose, Some(Color32::from_rgb(80, 120, 60)));

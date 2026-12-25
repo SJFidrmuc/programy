@@ -15,8 +15,50 @@ pub enum Stage {
     Adult,
 }
 
+/// Další rody (vedle klasického): každý má vlastní vejce, tvar těla a celý život.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
+pub enum Line {
+    Ptacek,
+    Rybka,
+    Robot,
+    Houba,
+    Drak,
+}
+
+/// Vývojový stupeň v novém rodu; dospělý podle péče: Good / Mid / Bad.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
+pub enum Form {
+    Egg,
+    Baby,
+    Child,
+    Teen,
+    Good,
+    Mid,
+    Bad,
+}
+
+impl Line {
+    pub const ALL: [Line; 5] = [Line::Ptacek, Line::Rybka, Line::Robot, Line::Houba, Line::Drak];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Line::Ptacek => "Ptáčci",
+            Line::Rybka => "Rybky",
+            Line::Robot => "Roboti",
+            Line::Houba => "Houbičky",
+            Line::Drak => "Dráčci",
+        }
+    }
+}
+
+impl Form {
+    pub const ALBUM: [Form; 6] = [Form::Baby, Form::Child, Form::Teen, Form::Good, Form::Mid, Form::Bad];
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
 pub enum Kind {
+    /// postava z nového rodu
+    X(Line, Form),
     Egg,
     Baby,
     Child,
@@ -51,8 +93,25 @@ impl Kind {
         Kind::Starestina,
     ];
 
+    /// Celé album: klasické postavy a pak postupně všechny nové rody.
+    pub fn full_album() -> Vec<Kind> {
+        let mut v = Kind::ALBUM.to_vec();
+        for l in Line::ALL {
+            v.extend(Form::ALBUM.iter().map(|&f| Kind::X(l, f)));
+        }
+        v
+    }
+
+    pub fn line(self) -> Option<Line> {
+        match self {
+            Kind::X(l, _) => Some(l),
+            _ => None,
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
+            Kind::X(l, f) => x_name(l, f),
             Kind::Egg => "Vejce",
             Kind::Baby => "Mládě",
             Kind::Child => "Dítě",
@@ -73,6 +132,13 @@ impl Kind {
     #[cfg_attr(not(debug_assertions), allow(dead_code))]
     pub fn stage(self) -> Stage {
         match self {
+            Kind::X(_, f) => match f {
+                Form::Egg => Stage::Egg,
+                Form::Baby => Stage::Baby,
+                Form::Child => Stage::Child,
+                Form::Teen => Stage::Teen,
+                _ => Stage::Adult,
+            },
             Kind::Egg => Stage::Egg,
             Kind::Baby => Stage::Baby,
             Kind::Child => Stage::Child,
@@ -84,6 +150,9 @@ impl Kind {
     /// Délka života dospělého ve dnech (let) od vylíhnutí.
     pub fn lifespan(self) -> u32 {
         match self {
+            Kind::X(_, Form::Good) => 22,
+            Kind::X(_, Form::Mid) => 14,
+            Kind::X(_, Form::Bad) => 9,
             Kind::Hvezdon => 24,
             Kind::Moudrik => 22,
             Kind::Brylak => 18,
@@ -100,6 +169,13 @@ impl Kind {
     /// Jak se k postavě dostat (zobrazuje se u odemčených v albu).
     pub fn hint(self) -> &'static str {
         match self {
+            Kind::X(_, Form::Egg) => "",
+            Kind::X(_, Form::Baby) => "Vylíhne se z vejce.",
+            Kind::X(_, Form::Child) => "Mládě po 65 minutách.",
+            Kind::X(_, Form::Teen) => "Dítě ve 3 letech.",
+            Kind::X(_, Form::Good) => "Dospělý v 6 letech: do 2 chyb v péči a nejvýš 1 chyba v disciplíně.",
+            Kind::X(_, Form::Mid) => "Dospělý v 6 letech: do 5 chyb v péči a do 3 chyb v disciplíně.",
+            Kind::X(_, Form::Bad) => "Dospělý v 6 letech: při zanedbané péči nebo disciplíně.",
             Kind::Egg => "",
             Kind::Baby => "Vylíhne se z vejce.",
             Kind::Child => "Mládě po 65 minutách.",
@@ -115,6 +191,53 @@ impl Kind {
             Kind::Slimak => "Při horší péči a 6 a více chybách v disciplíně.",
             Kind::Starestina => "Skrytá: Hvězdoň nebo Moudřík bez jediné chyby, který se dožije 10 let.",
         }
+    }
+}
+
+fn x_name(l: Line, f: Form) -> &'static str {
+    match (l, f) {
+        (_, Form::Egg) => "Vejce",
+        (Line::Ptacek, Form::Baby) => "Pírko",
+        (Line::Ptacek, Form::Child) => "Kuřátko",
+        (Line::Ptacek, Form::Teen) => "Skřivánek",
+        (Line::Ptacek, Form::Good) => "Papoušek",
+        (Line::Ptacek, Form::Mid) => "Vrabec",
+        (Line::Ptacek, Form::Bad) => "Havran",
+        (Line::Rybka, Form::Baby) => "Plůdek",
+        (Line::Rybka, Form::Child) => "Rybička",
+        (Line::Rybka, Form::Teen) => "Pstruh",
+        (Line::Rybka, Form::Good) => "Duhovka",
+        (Line::Rybka, Form::Mid) => "Kapr",
+        (Line::Rybka, Form::Bad) => "Piraňa",
+        (Line::Robot, Form::Baby) => "Čip",
+        (Line::Robot, Form::Child) => "Šroubek",
+        (Line::Robot, Form::Teen) => "Bolt",
+        (Line::Robot, Form::Good) => "Android",
+        (Line::Robot, Form::Mid) => "Robotník",
+        (Line::Robot, Form::Bad) => "Šrot",
+        (Line::Houba, Form::Baby) => "Výhonek",
+        (Line::Houba, Form::Child) => "Hříbek",
+        (Line::Houba, Form::Teen) => "Bedla",
+        (Line::Houba, Form::Good) => "Muchomůrka",
+        (Line::Houba, Form::Mid) => "Pýchavka",
+        (Line::Houba, Form::Bad) => "Plíseň",
+        (Line::Drak, Form::Baby) => "Dráčátko",
+        (Line::Drak, Form::Child) => "Ještěrka",
+        (Line::Drak, Form::Teen) => "Dráček",
+        (Line::Drak, Form::Good) => "Drak",
+        (Line::Drak, Form::Mid) => "Wyvern",
+        (Line::Drak, Form::Bad) => "Bahňák",
+    }
+}
+
+/// Podoba dospělého v novém rodu podle chyb v péči a v disciplíně.
+pub fn pick_form(care: u32, disc: u32) -> Form {
+    if care < 3 && disc <= 1 {
+        Form::Good
+    } else if care < 6 && disc <= 3 {
+        Form::Mid
+    } else {
+        Form::Bad
     }
 }
 
@@ -235,7 +358,23 @@ pub fn fmt_clock(m: u32) -> String {
 }
 
 impl Pet {
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn new(generation: u32, clock0: u32, seed: u64, album: Vec<Kind>) -> Self {
+        Pet::with_line(generation, clock0, seed, album, None)
+    }
+
+    /// Náhodné vejce: klasické, nebo z některého nového rodu (každý stejně pravděpodobný).
+    pub fn random_egg(generation: u32, clock0: u32, seed: u64, album: Vec<Kind>) -> Self {
+        let mut x = seed ^ 0x9E37_79B9_7F4A_7C15;
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        let i = ((x >> 11) % 6) as usize;
+        let line = if i == 0 { None } else { Some(Line::ALL[i - 1]) };
+        Pet::with_line(generation, clock0, seed, album, line)
+    }
+
+    pub fn with_line(generation: u32, clock0: u32, seed: u64, album: Vec<Kind>, line: Option<Line>) -> Self {
         Pet {
             generation,
             min: 0,
@@ -243,7 +382,7 @@ impl Pet {
             egg_min: 0,
             life: 0,
             stage: Stage::Egg,
-            kind: Kind::Egg,
+            kind: line.map_or(Kind::Egg, |l| Kind::X(l, Form::Egg)),
             hunger: 3,
             happy: 3,
             h_t: 0,
@@ -391,16 +530,23 @@ impl Pet {
         self.weight = base_weight(to);
         match to {
             Stage::Child => {
-                self.kind = Kind::Child;
+                self.kind = self.kind.line().map_or(Kind::Child, |l| Kind::X(l, Form::Child));
                 self.poop_t = 175;
                 self.log("Z mláděte je dítě.");
             }
             Stage::Teen => {
-                self.kind = if self.care < 3 { Kind::Kulatak } else { Kind::Tlamoun };
+                self.kind = match self.kind.line() {
+                    Some(l) => Kind::X(l, Form::Teen),
+                    None if self.care < 3 => Kind::Kulatak,
+                    None => Kind::Tlamoun,
+                };
                 self.log(format!("Dospívá: {}.", self.kind.name()));
             }
             Stage::Adult => {
-                self.kind = pick_adult(self.kind, self.care, self.disc_m);
+                self.kind = match self.kind.line() {
+                    Some(l) => Kind::X(l, pick_form(self.care, self.disc_m)),
+                    None => pick_adult(self.kind, self.care, self.disc_m),
+                };
                 self.log(format!("Vyrostl v dospělého: {}.", self.kind.name()));
             }
             _ => {}
@@ -425,12 +571,13 @@ impl Pet {
             self.egg_min += 1;
             if self.egg_min >= 5 {
                 self.stage = Stage::Baby;
-                self.kind = Kind::Baby;
+                self.kind = self.kind.line().map_or(Kind::Baby, |l| Kind::X(l, Form::Baby));
                 self.life = 0;
                 self.weight = 5;
                 self.log("Vejce se vylíhlo!");
                 self.ev(Ev::Hatched);
-                self.unlock(Kind::Baby);
+                let k = self.kind;
+                self.unlock(k);
             }
             return;
         }
@@ -773,6 +920,54 @@ mod tests {
         assert_eq!(stages, vec![Stage::Egg, Stage::Baby, Stage::Child, Stage::Teen, Stage::Adult]);
         assert!(matches!(p.kind.stage(), Stage::Adult));
         assert!(p.album.len() >= 4);
+    }
+
+    #[test]
+    fn new_lines_have_full_life_and_forms() {
+        assert_eq!(pick_form(0, 0), Form::Good);
+        assert_eq!(pick_form(2, 1), Form::Good);
+        assert_eq!(pick_form(3, 1), Form::Mid);
+        assert_eq!(pick_form(5, 3), Form::Mid);
+        assert_eq!(pick_form(6, 0), Form::Bad);
+        assert_eq!(pick_form(0, 4), Form::Bad);
+        for (i, line) in Line::ALL.into_iter().enumerate() {
+            let mut p = Pet::with_line(1, 8 * 60, 11 + i as u64, vec![], Some(line));
+            assert_eq!(p.kind, Kind::X(line, Form::Egg));
+            let mut stages = vec![];
+            for _ in 0..(45 * 1440) {
+                p.step();
+                carer(&mut p);
+                if stages.last() != Some(&p.stage) {
+                    stages.push(p.stage);
+                }
+                if p.dead {
+                    break;
+                }
+            }
+            assert!(p.dead);
+            assert_eq!(stages, vec![Stage::Egg, Stage::Baby, Stage::Child, Stage::Teen, Stage::Adult]);
+            assert_eq!(p.kind.line(), Some(line));
+            assert!(matches!(p.kind, Kind::X(_, Form::Good | Form::Mid)), "{:?}", p.kind);
+            assert!(p.album.contains(&Kind::X(line, Form::Baby)));
+            assert!(p.album.iter().all(|k| k.line() == Some(line)));
+        }
+    }
+
+    #[test]
+    fn random_egg_covers_all_lines() {
+        let mut seen = std::collections::HashSet::new();
+        for seed in 1..400u64 {
+            seen.insert(Pet::random_egg(1, 0, seed.wrapping_mul(0x2545_F491_4F6C_DD1D), vec![]).kind);
+        }
+        assert_eq!(seen.len(), 6, "{seen:?}");
+    }
+
+    #[test]
+    fn full_album_is_unique() {
+        let a = Kind::full_album();
+        assert_eq!(a.len(), 13 + 5 * 6);
+        let set: std::collections::HashSet<_> = a.iter().collect();
+        assert_eq!(set.len(), a.len());
     }
 
     #[test]
